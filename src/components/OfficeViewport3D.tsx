@@ -15,6 +15,7 @@ export interface OfficeViewport3DProps {
   fromModuleId: ModuleId | null;
   toModuleId: ModuleId | null;
   travelProgress: number;
+  arrivalNoticeModuleId: ModuleId | null;
   isApproved: boolean;
   cameraPreset: CameraPreset;
   onSelectModule: (id: ModuleId) => void;
@@ -53,6 +54,7 @@ export function OfficeViewport3D({
   fromModuleId,
   toModuleId,
   travelProgress,
+  arrivalNoticeModuleId,
   isApproved,
   cameraPreset,
   onSelectModule,
@@ -648,7 +650,7 @@ export function OfficeViewport3D({
       <div ref={mountRef} className="h-full w-full" aria-label="Oficina Jurídica 3D Interactiva" />
 
       {/* Projected 3D Station Status Labels & Short Real-Time Action Balloons */}
-      <div className="phone-landscape-labels pointer-events-none absolute inset-0 overflow-hidden max-sm:hidden">
+      <div className="phone-landscape-labels pointer-events-none absolute inset-0 overflow-hidden">
         {steps.map((step, idx) => {
           const isCurrent =
             simulationPhase !== 'idle' &&
@@ -668,13 +670,7 @@ export function OfficeViewport3D({
                 ? 'Listo'
                 : 'En espera';
 
-          const shortBubble = isWorking
-            ? step.workingLabel
-            : isDone
-              ? step.moduleId === 'socio' && isApproved
-                ? 'Aprobado por Abogado Titular'
-                : step.deliveredLabel
-              : null;
+          const showArrivalAction = arrivalNoticeModuleId === step.moduleId;
 
           return (
             <button
@@ -689,22 +685,17 @@ export function OfficeViewport3D({
                 isCurrent ? 'z-20' : ''
               }`}
             >
-              {/* Short 1-line floating balloon when working or completed (<= 7 words) */}
-              {shortBubble && (
+              {showArrivalAction && (
                 <div
-                  className={`mb-1.5 max-w-[240px] rounded-md px-2.5 py-1 text-[11px] font-semibold leading-tight shadow-md ${
-                    isWorking
-                      ? 'bg-blue-900 text-white'
-                      : 'border border-emerald-200 bg-emerald-50 text-emerald-900'
-                  }`}
+                  className="mb-1.5 max-w-[200px] rounded-md border border-white/30 bg-blue-950/85 px-2 py-1 text-[10px] font-medium leading-tight text-white shadow-md backdrop-blur-sm"
                 >
-                  {shortBubble}
+                  {step.arrivalAction}
                 </div>
               )}
 
               {/* Clean Station Header Card (Number · Role · State) */}
               <div
-                className={`rounded-md border px-2.5 py-1 shadow-sm ${
+                className={`phone-landscape-station-card max-sm:hidden rounded-md border px-2.5 py-1 shadow-sm ${
                   isCurrent
                     ? 'border-blue-800 bg-white text-slate-900 ring-2 ring-blue-900/15'
                     : isDone
@@ -741,7 +732,7 @@ export function OfficeViewport3D({
         <div
           ref={dossierDomRef}
           style={{ opacity: 0 }}
-          className="pointer-events-none absolute top-0 left-0 z-20 rounded-md border border-blue-700 bg-blue-950 px-2.5 py-1 text-[11px] font-semibold text-white shadow-md whitespace-nowrap"
+          className="phone-landscape-dossier-stage pointer-events-none absolute top-0 left-0 z-20 rounded-md border border-blue-700 bg-blue-950 px-2.5 py-1 text-[11px] font-semibold text-white shadow-md whitespace-nowrap"
         >
           {currentDossierStep?.dossierStageLabel}
         </div>

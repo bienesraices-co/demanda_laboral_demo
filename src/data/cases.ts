@@ -21,6 +21,7 @@ export interface WorkflowStep {
   singleFunction: string;
   /** Máximo 7 palabras: acción en tiempo real sobre el puesto 3D */
   workingLabel: string;
+  arrivalAction: string;
   /** Máximo 7 palabras: entrega al terminar su turno */
   deliveredLabel: string;
   /** Etiqueta corta sobre el objeto expediente 3D en esta etapa */
@@ -109,6 +110,7 @@ export const LEGAL_CASES: Record<CaseId, LegalCaseScenario> = {
         agentRole: 'Agente Recepcionista',
         singleFunction: 'Recibir el canal de entrada, clasificar el tema y registrar datos.',
         workingLabel: 'Clasificando WhatsApp y PDF como Laboral',
+        arrivalAction: 'Se recibe el documento.',
         deliveredLabel: 'Entregó ficha inicial y PDF verificado',
         dossierStageLabel: 'WhatsApp + PDF',
         cumulativeMinutesSaved: 15,
@@ -131,6 +133,7 @@ export const LEGAL_CASES: Record<CaseId, LegalCaseScenario> = {
         agentRole: 'Agente Paralegal',
         singleFunction: 'Leer el PDF, extraer fechas clave y resumir los hechos.',
         workingLabel: 'Extrayendo fechas clave y resumiendo hechos',
+        arrivalAction: 'Se revisan los hechos.',
         deliveredLabel: 'Entregó hechos y fechas clave',
         dossierStageLabel: 'Ficha de hechos',
         cumulativeMinutesSaved: 50,
@@ -153,6 +156,7 @@ export const LEGAL_CASES: Record<CaseId, LegalCaseScenario> = {
         agentRole: 'Agente Investigador',
         singleFunction: 'Buscar normas, artículos y precedentes aplicables al caso.',
         workingLabel: 'Buscando artículos de ley y precedentes',
+        arrivalAction: 'Se consultan las normas.',
         deliveredLabel: 'Entregó citas legales y precedentes',
         dossierStageLabel: 'Ficha + Citas legales',
         cumulativeMinutesSaved: 105,
@@ -175,6 +179,7 @@ export const LEGAL_CASES: Record<CaseId, LegalCaseScenario> = {
         agentRole: 'Agente Redactor',
         singleFunction: 'Armar el borrador del escrito con la plantilla del despacho.',
         workingLabel: 'Redactando borrador con plantilla del despacho',
+        arrivalAction: 'Se redacta la demanda.',
         deliveredLabel: 'Entregó borrador listo para revisión',
         dossierStageLabel: 'Borrador de Demanda',
         cumulativeMinutesSaved: 155,
@@ -197,6 +202,7 @@ export const LEGAL_CASES: Record<CaseId, LegalCaseScenario> = {
         agentRole: 'Abogado Titular',
         singleFunction: 'Revisar el criterio jurídico, aprobar el borrador y autorizar envío.',
         workingLabel: 'Revisando borrador y correo para firma',
+        arrivalAction: 'Se revisa el borrador.',
         deliveredLabel: 'Borrador listo para revisión y firma',
         dossierStageLabel: 'Listo para revisión',
         cumulativeMinutesSaved: 155,
@@ -284,6 +290,7 @@ export const LEGAL_CASES: Record<CaseId, LegalCaseScenario> = {
         agentRole: 'Agente Recepcionista',
         singleFunction: 'Recibir el canal de entrada, clasificar el tema y registrar datos.',
         workingLabel: 'Clasificando WhatsApp y contrato comercial',
+        arrivalAction: 'Se recibe el documento.',
         deliveredLabel: 'Entregó ficha inicial y contrato PDF',
         dossierStageLabel: 'WhatsApp + PDF',
         cumulativeMinutesSaved: 15,
@@ -306,6 +313,7 @@ export const LEGAL_CASES: Record<CaseId, LegalCaseScenario> = {
         agentRole: 'Agente Paralegal',
         singleFunction: 'Leer el PDF, extraer fechas clave y resumir los hechos.',
         workingLabel: 'Extrayendo cláusulas, plazos y anticipo',
+        arrivalAction: 'Se extraen las cláusulas.',
         deliveredLabel: 'Entregó fechas vencidas y cláusulas',
         dossierStageLabel: 'Ficha de cláusulas',
         cumulativeMinutesSaved: 55,
@@ -328,6 +336,7 @@ export const LEGAL_CASES: Record<CaseId, LegalCaseScenario> = {
         agentRole: 'Agente Investigador',
         singleFunction: 'Buscar normas, artículos y precedentes aplicables al caso.',
         workingLabel: 'Buscando artículos mercantiles y precedentes',
+        arrivalAction: 'Se consultan las normas.',
         deliveredLabel: 'Entregó base legal y precedentes',
         dossierStageLabel: 'Ficha + Citas legales',
         cumulativeMinutesSaved: 115,
@@ -350,6 +359,7 @@ export const LEGAL_CASES: Record<CaseId, LegalCaseScenario> = {
         agentRole: 'Agente Redactor',
         singleFunction: 'Armar el borrador del escrito con la plantilla del despacho.',
         workingLabel: 'Redactando demanda con plantilla mercantil',
+        arrivalAction: 'Se redacta la demanda.',
         deliveredLabel: 'Entregó borrador listo para revisión',
         dossierStageLabel: 'Borrador de Demanda',
         cumulativeMinutesSaved: 170,
@@ -372,6 +382,7 @@ export const LEGAL_CASES: Record<CaseId, LegalCaseScenario> = {
         agentRole: 'Abogado Titular',
         singleFunction: 'Revisar el criterio jurídico, aprobar el borrador y autorizar envío.',
         workingLabel: 'Revisando borrador y correo para firma',
+        arrivalAction: 'Se revisa el borrador.',
         deliveredLabel: 'Borrador listo para revisión y firma',
         dossierStageLabel: 'Listo para revisión',
         cumulativeMinutesSaved: 170,

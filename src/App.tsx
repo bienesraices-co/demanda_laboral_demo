@@ -34,6 +34,7 @@ export default function App() {
   const [fromModuleId, setFromModuleId] = useState<ModuleId | null>(null);
   const [toModuleId, setToModuleId] = useState<ModuleId | null>(null);
   const [travelProgress, setTravelProgress] = useState<number>(0);
+  const [arrivalNoticeModuleId, setArrivalNoticeModuleId] = useState<ModuleId | null>(null);
 
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
   const [followDossierCamera, setFollowDossierCamera] = useState<boolean>(false);
@@ -51,15 +52,18 @@ export default function App() {
 
   const rafRef = useRef<number>(0);
   const modalDelayRef = useRef<number>(0);
+  const arrivalNoticeTimeoutRef = useRef<number>(0);
 
   const resetSimulation = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
     clearTimeout(modalDelayRef.current);
+    clearTimeout(arrivalNoticeTimeoutRef.current);
     setSimulationPhase('idle');
     setActiveStepIndex(0);
     setFromModuleId(null);
     setToModuleId(null);
     setTravelProgress(0);
+    setArrivalNoticeModuleId(null);
     setIsDraftModalOpen(false);
     setIsEmailToastVisible(false);
     setIsApproved(false);
@@ -91,6 +95,13 @@ export default function App() {
         if (p < 1) {
           rafRef.current = requestAnimationFrame(stepTravel);
         } else {
+          clearTimeout(arrivalNoticeTimeoutRef.current);
+          setArrivalNoticeModuleId(currentStep.moduleId);
+          arrivalNoticeTimeoutRef.current = window.setTimeout(() => {
+            setArrivalNoticeModuleId((current) =>
+              current === currentStep.moduleId ? null : current,
+            );
+          }, 2000);
           setSimulationPhase('working');
           if (followDossierCamera) {
             setCameraPreset(currentStep.moduleId);
@@ -143,6 +154,7 @@ export default function App() {
     return () => {
       cancelAnimationFrame(rafRef.current);
       clearTimeout(modalDelayRef.current);
+      clearTimeout(arrivalNoticeTimeoutRef.current);
     };
   }, []);
 
@@ -158,9 +170,11 @@ export default function App() {
   const startSimulation = () => {
     cancelAnimationFrame(rafRef.current);
     clearTimeout(modalDelayRef.current);
+    clearTimeout(arrivalNoticeTimeoutRef.current);
     setIsApproved(false);
     setIsDraftModalOpen(false);
     setIsEmailToastVisible(false);
+    setArrivalNoticeModuleId(null);
     setActiveStepIndex(0);
     setFromModuleId(null);
     setToModuleId('recepcion');
@@ -297,6 +311,7 @@ export default function App() {
             fromModuleId={fromModuleId}
             toModuleId={toModuleId}
             travelProgress={travelProgress}
+            arrivalNoticeModuleId={arrivalNoticeModuleId}
             isApproved={isApproved}
             cameraPreset={cameraPreset}
             onSelectModule={handleSelectModule3D}
