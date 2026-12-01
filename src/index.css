@@ -86,7 +86,7 @@
   .phone-landscape-panel > aside > div:nth-child(2) {
     min-height: 0;
     flex: 1 1 0%;
-    overflow: hidden;
+    overflow-y: auto;
     padding: 8px 12px;
   }
 

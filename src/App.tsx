@@ -25,6 +25,8 @@ const CAMERA_BUTTONS: { id: CameraPreset; label: string }[] = [
   { id: 'socio', label: '5. Socio' },
 ];
 
+const COMPACT_LAYOUT_QUERY = '(max-width: 767px), (max-width: 1023px) and (max-height: 480px)';
+
 export default function App() {
   const [caseId, setCaseId] = useState<CaseId>('laboral');
   const scenario = LEGAL_CASES[caseId];
@@ -43,10 +45,11 @@ export default function App() {
   const [isDraftModalOpen, setIsDraftModalOpen] = useState<boolean>(false);
   const [isEmailToastVisible, setIsEmailToastVisible] = useState<boolean>(false);
   const [isApproved, setIsApproved] = useState<boolean>(false);
+  const [isCompactViewport, setIsCompactViewport] = useState<boolean>(() =>
+    window.matchMedia(COMPACT_LAYOUT_QUERY).matches,
+  );
   const [isDockCollapsed, setIsDockCollapsed] = useState<boolean>(() =>
-    window.matchMedia(
-      '(max-width: 767px), (max-width: 1023px) and (max-height: 480px)',
-    ).matches,
+    window.matchMedia(COMPACT_LAYOUT_QUERY).matches,
   );
   const [isMobilePanelOpen, setIsMobilePanelOpen] = useState<boolean>(true);
 
@@ -136,11 +139,16 @@ export default function App() {
           } else {
             // Reached & finished at Abogado Titular
             setSimulationPhase('completed');
-            setIsEmailToastVisible(true);
             clearTimeout(modalDelayRef.current);
-            modalDelayRef.current = window.setTimeout(() => {
-              setIsDraftModalOpen(true);
-            }, 900);
+            if (window.matchMedia(COMPACT_LAYOUT_QUERY).matches) {
+              setIsEmailToastVisible(false);
+              setIsDraftModalOpen(false);
+            } else {
+              setIsEmailToastVisible(true);
+              modalDelayRef.current = window.setTimeout(() => {
+                setIsDraftModalOpen(true);
+              }, 900);
+            }
           }
         }
       };
@@ -159,10 +167,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const compactLayout = window.matchMedia(
-      '(max-width: 767px), (max-width: 1023px) and (max-height: 480px)',
-    );
-    const syncDockState = () => setIsDockCollapsed(compactLayout.matches);
+    const compactLayout = window.matchMedia(COMPACT_LAYOUT_QUERY);
+    const syncDockState = () => {
+      setIsCompactViewport(compactLayout.matches);
+      setIsDockCollapsed(compactLayout.matches);
+    };
     compactLayout.addEventListener('change', syncDockState);
     return () => compactLayout.removeEventListener('change', syncDockState);
   }, []);
@@ -339,14 +348,16 @@ export default function App() {
             ))}
           </div>
 
-          <div className="pointer-events-none absolute top-4 right-4 z-30">
-            <EmailNotificationToast
-              email={scenario.emailNotification}
-              visible={isEmailToastVisible}
-              onOpenDraft={() => setIsDraftModalOpen(true)}
-              onDismiss={() => setIsEmailToastVisible(false)}
-            />
-          </div>
+          {!isCompactViewport && (
+            <div className="pointer-events-none absolute top-4 right-4 z-30">
+              <EmailNotificationToast
+                email={scenario.emailNotification}
+                visible={isEmailToastVisible}
+                onOpenDraft={() => setIsDraftModalOpen(true)}
+                onDismiss={() => setIsEmailToastVisible(false)}
+              />
+            </div>
+          )}
 
           <div className="pointer-events-none absolute right-4 bottom-4 left-4 z-20 flex flex-col items-center">
             <button
@@ -436,6 +447,7 @@ export default function App() {
             activeStepIndex={activeStepIndex}
             simulationPhase={simulationPhase}
             isApproved={isApproved}
+            isCompactViewport={isCompactViewport}
             onSelectStep={handleSelectStepFromPanel}
             onOpenDraft={() => setIsDraftModalOpen(true)}
             onApproveCase={handleApproveCase}
@@ -443,13 +455,15 @@ export default function App() {
         </div>
       </main>
 
-      <DraftPreviewModal
-        scenario={scenario}
-        isOpen={isDraftModalOpen}
-        isApproved={isApproved}
-        onClose={() => setIsDraftModalOpen(false)}
-        onApprove={handleApproveCase}
-      />
+      {!isCompactViewport && (
+        <DraftPreviewModal
+          scenario={scenario}
+          isOpen={isDraftModalOpen}
+          isApproved={isApproved}
+          onClose={() => setIsDraftModalOpen(false)}
+          onApprove={handleApproveCase}
+        />
+      )}
     </div>
   );
 }

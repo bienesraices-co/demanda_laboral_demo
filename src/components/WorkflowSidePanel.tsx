@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -16,6 +17,7 @@ interface WorkflowSidePanelProps {
   activeStepIndex: number;
   simulationPhase: 'idle' | 'traveling' | 'working' | 'completed';
   isApproved: boolean;
+  isCompactViewport: boolean;
   onSelectStep: (index: number, moduleId: ModuleId) => void;
   onOpenDraft: () => void;
   onApproveCase: () => void;
@@ -26,6 +28,7 @@ export function WorkflowSidePanel({
   activeStepIndex,
   simulationPhase,
   isApproved,
+  isCompactViewport,
   onSelectStep,
   onOpenDraft,
   onApproveCase,
@@ -38,6 +41,11 @@ export function WorkflowSidePanel({
   const showClosingArtifact =
     isCompleted ||
     (simulationPhase !== 'idle' && activeStepIndex === 4 && simulationPhase === 'working');
+  const [isInlineDraftExpanded, setIsInlineDraftExpanded] = useState(false);
+
+  useEffect(() => {
+    if (!showClosingArtifact) setIsInlineDraftExpanded(false);
+  }, [showClosingArtifact]);
 
   // Illustrative operational time saved counter
   const minutesSaved =
@@ -126,7 +134,7 @@ export function WorkflowSidePanel({
       </div>
 
       {/* Streamlined Scrollable Content */}
-      <div className="flex-none overflow-visible px-3 py-2 sm:px-5 sm:py-4 max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-hidden lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+      <div className="flex-none overflow-visible px-3 py-2 sm:px-5 sm:py-4 max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         {/* Compact Incoming WhatsApp + PDF Strip on Step 1 / Idle */}
         {(activeStepIndex === 0 || simulationPhase === 'idle') && (
           <div className="mobile-compact-hide mb-4 rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 max-sm:hidden">
@@ -258,14 +266,81 @@ export function WorkflowSidePanel({
                 </div>
               </div>
 
+              {isCompactViewport && (
+                <div className="mt-2 rounded-md border border-slate-200 bg-white p-2">
+                  <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">
+                    Vista previa
+                  </p>
+                  {!isInlineDraftExpanded && (
+                    <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-slate-700">
+                      {scenario.draftDocument.sections[0]?.paragraphs[0] ??
+                        scenario.draftDocument.courtHeader}
+                    </p>
+                  )}
+                  {isInlineDraftExpanded && (
+                    <div className="mt-1 max-h-[45dvh] overflow-y-auto">
+                      <article className="rounded border border-slate-100 p-2">
+                        <header className="border-b border-slate-100 pb-2">
+                          <p className="text-[10px] font-semibold text-blue-950">
+                            {scenario.draftDocument.firmName}
+                          </p>
+                          <p className="mt-1 text-[9px] text-slate-500">
+                            {scenario.draftDocument.caseReference}
+                          </p>
+                          <p className="mt-0.5 text-[9px] text-slate-600">
+                            {scenario.draftDocument.parties}
+                          </p>
+                        </header>
+                        <p className="mt-2 text-[10px] font-semibold text-slate-900">
+                          {scenario.draftDocument.courtHeader}
+                        </p>
+                        <div className="mt-2 space-y-3">
+                          {scenario.draftDocument.sections.map((section) => (
+                            <section key={section.heading}>
+                              <h5 className="text-[10px] font-semibold text-slate-900">
+                                {section.heading}
+                              </h5>
+                              <div className="mt-1 space-y-2">
+                                {section.paragraphs.map((paragraph, index) => (
+                                  <p
+                                    key={index}
+                                    className="text-[10px] leading-relaxed text-slate-700"
+                                  >
+                                    {paragraph}
+                                  </p>
+                                ))}
+                              </div>
+                            </section>
+                          ))}
+                        </div>
+                        <p className="mt-3 border-t border-slate-100 pt-2 text-[10px] font-medium text-slate-800">
+                          {isApproved
+                            ? 'Aprobado por Dr. Alejandro Vega · Abogado Titular'
+                            : scenario.draftDocument.signatureLine}
+                        </p>
+                      </article>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={onOpenDraft}
+                  onClick={() =>
+                    isCompactViewport
+                      ? setIsInlineDraftExpanded((expanded) => !expanded)
+                      : onOpenDraft()
+                  }
+                  aria-expanded={isCompactViewport ? isInlineDraftExpanded : undefined}
                   className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-blue-800 whitespace-nowrap"
                 >
                   <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                  Ver borrador completo
+                  {isCompactViewport
+                    ? isInlineDraftExpanded
+                      ? 'Contraer borrador'
+                      : 'Ampliar vista previa'
+                    : 'Ver borrador completo'}
                 </button>
 
                 {!isApproved ? (

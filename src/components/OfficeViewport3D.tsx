@@ -687,15 +687,18 @@ export function OfficeViewport3D({
             >
               {showArrivalAction && (
                 <div
-                  className="mb-1.5 max-w-[200px] rounded-md border border-white/30 bg-blue-950/85 px-2 py-1 text-[10px] font-medium leading-tight text-white shadow-md backdrop-blur-sm"
+                  className="mb-1.5 max-w-[200px] rounded-md border border-white/30 bg-blue-950/85 px-2 py-1 text-center text-white shadow-md backdrop-blur-sm"
                 >
-                  {step.arrivalAction}
+                  <p className="text-[10px] font-semibold leading-tight">{step.arrivalAction}</p>
+                  <p className="mt-0.5 text-[9px] font-normal leading-tight text-white/80">
+                    {step.workingLabel}
+                  </p>
                 </div>
               )}
 
               {/* Clean Station Header Card (Number · Role · State) */}
               <div
-                className={`phone-landscape-station-card max-sm:hidden rounded-md border px-2.5 py-1 shadow-sm ${
+                className={`phone-landscape-station-card max-lg:hidden rounded-md border px-2.5 py-1 shadow-sm ${
                   isCurrent
                     ? 'border-blue-800 bg-white text-slate-900 ring-2 ring-blue-900/15'
                     : isDone
@@ -732,7 +735,7 @@ export function OfficeViewport3D({
         <div
           ref={dossierDomRef}
           style={{ opacity: 0 }}
-          className="phone-landscape-dossier-stage pointer-events-none absolute top-0 left-0 z-20 rounded-md border border-blue-700 bg-blue-950 px-2.5 py-1 text-[11px] font-semibold text-white shadow-md whitespace-nowrap"
+          className="phone-landscape-dossier-stage max-lg:hidden pointer-events-none absolute top-0 left-0 z-20 rounded-md border border-blue-700 bg-blue-950 px-2.5 py-1 text-[11px] font-semibold text-white shadow-md whitespace-nowrap"
         >
           {currentDossierStep?.dossierStageLabel}
         </div>
