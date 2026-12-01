@@ -1,0 +1,427 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronUp,
+  PanelRightClose,
+  PanelRightOpen,
+  Play,
+  RotateCcw,
+  Video,
+} from 'lucide-react';
+import { DraftPreviewModal } from './components/DraftPreviewModal';
+import { EmailNotificationToast } from './components/EmailNotificationToast';
+import { OfficeViewport3D, type CameraPreset } from './components/OfficeViewport3D';
+import { WorkflowSidePanel } from './components/WorkflowSidePanel';
+import { FIRM_BRAND, LEGAL_CASES, type CaseId, type ModuleId } from './data/cases';
+
+type SimulationPhase = 'idle' | 'traveling' | 'working' | 'completed';
+
+const CAMERA_BUTTONS: { id: CameraPreset; label: string }[] = [
+  { id: 'overview', label: 'Vista general' },
+  { id: 'recepcion', label: '1. Recepción' },
+  { id: 'archivo', label: '2. Archivo' },
+  { id: 'biblioteca', label: '3. Biblioteca' },
+  { id: 'redaccion', label: '4. Redacción' },
+  { id: 'socio', label: '5. Socio' },
+];
+
+export default function App() {
+  const [caseId, setCaseId] = useState<CaseId>('laboral');
+  const scenario = LEGAL_CASES[caseId];
+
+  const [simulationPhase, setSimulationPhase] = useState<SimulationPhase>('idle');
+  const [activeStepIndex, setActiveStepIndex] = useState<number>(0);
+  const [fromModuleId, setFromModuleId] = useState<ModuleId | null>(null);
+  const [toModuleId, setToModuleId] = useState<ModuleId | null>(null);
+  const [travelProgress, setTravelProgress] = useState<number>(0);
+
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
+  const [followDossierCamera, setFollowDossierCamera] = useState<boolean>(false);
+  const [speedMultiplier, setSpeedMultiplier] = useState<1 | 1.5>(1);
+
+  const [isDraftModalOpen, setIsDraftModalOpen] = useState<boolean>(false);
+  const [isEmailToastVisible, setIsEmailToastVisible] = useState<boolean>(false);
+  const [isApproved, setIsApproved] = useState<boolean>(false);
+  const [isDockCollapsed, setIsDockCollapsed] = useState<boolean>(false);
+  const [isMobilePanelOpen, setIsMobilePanelOpen] = useState<boolean>(true);
+
+  const rafRef = useRef<number>(0);
+  const modalDelayRef = useRef<number>(0);
+
+  const resetSimulation = useCallback(() => {
+    cancelAnimationFrame(rafRef.current);
+    clearTimeout(modalDelayRef.current);
+    setSimulationPhase('idle');
+    setActiveStepIndex(0);
+    setFromModuleId(null);
+    setToModuleId(null);
+    setTravelProgress(0);
+    setIsDraftModalOpen(false);
+    setIsEmailToastVisible(false);
+    setIsApproved(false);
+    setCameraPreset('overview');
+  }, []);
+
+  const handleChangeCase = (nextCaseId: CaseId) => {
+    if (nextCaseId === caseId) return;
+    resetSimulation();
+    setCaseId(nextCaseId);
+  };
+
+  useEffect(() => {
+    if (simulationPhase !== 'traveling' && simulationPhase !== 'working') {
+      return;
+    }
+
+    const currentStep = scenario.steps[activeStepIndex];
+    const startTime = performance.now();
+
+    if (simulationPhase === 'traveling') {
+      const travelDurationMs = (activeStepIndex === 0 ? 1100 : 1400) / speedMultiplier;
+
+      const stepTravel = (now: number) => {
+        const elapsed = now - startTime;
+        const p = Math.min(elapsed / travelDurationMs, 1);
+        setTravelProgress(p);
+
+        if (p < 1) {
+          rafRef.current = requestAnimationFrame(stepTravel);
+        } else {
+          setSimulationPhase('working');
+          if (followDossierCamera) {
+            setCameraPreset(currentStep.moduleId);
+          }
+        }
+      };
+
+      rafRef.current = requestAnimationFrame(stepTravel);
+      return () => cancelAnimationFrame(rafRef.current);
+    }
+
+    if (simulationPhase === 'working') {
+      const workDurationMs = (currentStep.workDurationSec * 1000) / speedMultiplier;
+
+      const stepWork = (now: number) => {
+        const elapsed = now - startTime;
+        if (elapsed < workDurationMs) {
+          rafRef.current = requestAnimationFrame(stepWork);
+        } else {
+          const nextIdx = activeStepIndex + 1;
+          if (nextIdx < scenario.steps.length) {
+            const prevMod = currentStep.moduleId;
+            const nextStep = scenario.steps[nextIdx];
+            setFromModuleId(prevMod);
+            setToModuleId(nextStep.moduleId);
+            setActiveStepIndex(nextIdx);
+            setTravelProgress(0);
+            setSimulationPhase('traveling');
+            if (followDossierCamera) {
+              setCameraPreset(nextStep.moduleId);
+            }
+          } else {
+            // Reached & finished at Abogado Titular
+            setSimulationPhase('completed');
+            setIsEmailToastVisible(true);
+            clearTimeout(modalDelayRef.current);
+            modalDelayRef.current = window.setTimeout(() => {
+              setIsDraftModalOpen(true);
+            }, 900);
+          }
+        }
+      };
+
+      rafRef.current = requestAnimationFrame(stepWork);
+      return () => cancelAnimationFrame(rafRef.current);
+    }
+  }, [simulationPhase, activeStepIndex, scenario, speedMultiplier, followDossierCamera]);
+
+  useEffect(() => {
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      clearTimeout(modalDelayRef.current);
+    };
+  }, []);
+
+  const startSimulation = () => {
+    cancelAnimationFrame(rafRef.current);
+    clearTimeout(modalDelayRef.current);
+    setIsApproved(false);
+    setIsDraftModalOpen(false);
+    setIsEmailToastVisible(false);
+    setActiveStepIndex(0);
+    setFromModuleId(null);
+    setToModuleId('recepcion');
+    setTravelProgress(0);
+    setSimulationPhase('traveling');
+    if (followDossierCamera) {
+      setCameraPreset('recepcion');
+    } else {
+      setCameraPreset('overview');
+    }
+  };
+
+  const handleSelectModule3D = useCallback(
+    (modId: ModuleId) => {
+      const idx = scenario.steps.findIndex((s) => s.moduleId === modId);
+      if (idx !== -1 && (simulationPhase === 'idle' || simulationPhase === 'completed')) {
+        setActiveStepIndex(idx);
+      }
+      setCameraPreset(modId);
+    },
+    [scenario.steps, simulationPhase],
+  );
+
+  const handleSelectStepFromPanel = (idx: number, modId: ModuleId) => {
+    setActiveStepIndex(idx);
+    setCameraPreset(modId);
+    if (simulationPhase === 'idle') {
+      setToModuleId(modId);
+    }
+  };
+
+  const handleApproveCase = () => {
+    setIsApproved(true);
+    setIsEmailToastVisible(false);
+  };
+
+  const activeModuleId: ModuleId | null =
+    simulationPhase === 'idle'
+      ? cameraPreset === 'overview'
+        ? scenario.steps[activeStepIndex].moduleId
+        : cameraPreset
+      : scenario.steps[activeStepIndex].moduleId;
+
+  const isRunning = simulationPhase === 'traveling' || simulationPhase === 'working';
+
+  return (
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#EEF2F6] text-slate-900">
+      {/* Clean 3-Zone Top Bar */}
+      <header className="flex shrink-0 items-center justify-between gap-6 border-b border-slate-200 bg-white px-5 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <h1 className="font-display truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg whitespace-nowrap shrink-0">
+            {FIRM_BRAND.name}
+          </h1>
+        </div>
+
+        <nav
+          aria-label="Seleccionar caso de ejemplo"
+          className="hidden shrink-0 items-center gap-1 rounded-lg bg-slate-100 p-1 md:flex"
+        >
+          {(Object.keys(LEGAL_CASES) as CaseId[]).map((id) => {
+            const active = caseId === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleChangeCase(id)}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {LEGAL_CASES[id].shortLabel}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsMobilePanelOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 lg:hidden whitespace-nowrap"
+          >
+            {isMobilePanelOpen ? (
+              <>
+                <PanelRightClose className="h-4 w-4" aria-hidden="true" />
+                Ocultar panel
+              </>
+            ) : (
+              <>
+                <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
+                Ver flujo
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={isRunning ? resetSimulation : startSimulation}
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 whitespace-nowrap shrink-0"
+          >
+            {isRunning ? (
+              <>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Reiniciar
+              </>
+            ) : simulationPhase === 'completed' ? (
+              <>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Simular de nuevo
+              </>
+            ) : (
+              <>
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                Simular caso
+              </>
+            )}
+          </button>
+        </div>
+      </header>
+
+      {/* Main Workspace */}
+      <main className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
+        <section
+          aria-label="Escena 3D del Bufete Digital"
+          className="relative min-h-[340px] flex-1 overflow-hidden"
+        >
+          <OfficeViewport3D
+            steps={scenario.steps}
+            activeStepIndex={activeStepIndex}
+            activeModuleId={activeModuleId}
+            simulationPhase={simulationPhase}
+            fromModuleId={fromModuleId}
+            toModuleId={toModuleId}
+            travelProgress={travelProgress}
+            isApproved={isApproved}
+            cameraPreset={cameraPreset}
+            onSelectModule={handleSelectModule3D}
+            onUserCameraInteract={() => setFollowDossierCamera(false)}
+          />
+
+          <div className="pointer-events-none absolute top-4 left-4 hidden sm:block">
+            <div className="rounded-md border border-slate-200 bg-white/95 px-3 py-1.5 text-xs text-slate-600 shadow-xs">
+              Arrastra para rotar · Rueda para zoom · Clic en un puesto para enfocar
+            </div>
+          </div>
+
+          <div className="absolute top-3 left-3 flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-xs md:hidden">
+            {(Object.keys(LEGAL_CASES) as CaseId[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => handleChangeCase(id)}
+                className={`rounded px-2.5 py-1 text-[11px] font-medium whitespace-nowrap ${
+                  caseId === id ? 'bg-blue-900 text-white' : 'text-slate-600'
+                }`}
+              >
+                {id === 'laboral' ? 'Laboral' : 'Contrato'}
+              </button>
+            ))}
+          </div>
+
+          <div className="pointer-events-none absolute top-4 right-4 z-30">
+            <EmailNotificationToast
+              email={scenario.emailNotification}
+              visible={isEmailToastVisible}
+              onOpenDraft={() => setIsDraftModalOpen(true)}
+              onDismiss={() => setIsEmailToastVisible(false)}
+            />
+          </div>
+
+          <div className="pointer-events-none absolute right-4 bottom-4 left-4 z-20 flex flex-col items-center">
+            <button
+              type="button"
+              onClick={() => setIsDockCollapsed((v) => !v)}
+              className="pointer-events-auto mb-1.5 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-xs hover:text-slate-900"
+            >
+              {isDockCollapsed ? (
+                <>
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  Mostrar controles
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  Ocultar controles
+                </>
+              )}
+            </button>
+
+            {!isDockCollapsed && (
+              <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-md">
+                <div className="flex flex-wrap items-center gap-1">
+                  {CAMERA_BUTTONS.map((btn) => {
+                    const isCamActive = cameraPreset === btn.id;
+                    return (
+                      <button
+                        key={btn.id}
+                        type="button"
+                        onClick={() => {
+                          setFollowDossierCamera(false);
+                          setCameraPreset(btn.id);
+                          if (btn.id !== 'overview') {
+                            const idx = scenario.steps.findIndex((s) => s.moduleId === btn.id);
+                            if (idx !== -1 && !isRunning) setActiveStepIndex(idx);
+                          }
+                        }}
+                        className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                          isCamActive
+                            ? 'bg-blue-900 text-white'
+                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        }`}
+                      >
+                        {btn.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="hidden h-5 w-px bg-slate-200 sm:block" aria-hidden="true" />
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setFollowDossierCamera((v) => !v)}
+                    aria-pressed={followDossierCamera}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                      followDossierCamera
+                        ? 'border-blue-800 bg-blue-50 text-blue-900'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                    Seguir expediente
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSpeedMultiplier((s) => (s === 1 ? 1.5 : 1))}
+                    className="tabular-nums rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap"
+                  >
+                    Velocidad {speedMultiplier}x
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <div
+          className={`${
+            isMobilePanelOpen ? 'flex' : 'hidden'
+          } h-[46vh] w-full shrink-0 lg:flex lg:h-full lg:w-[400px] xl:w-[430px]`}
+        >
+          <WorkflowSidePanel
+            scenario={scenario}
+            activeStepIndex={activeStepIndex}
+            simulationPhase={simulationPhase}
+            isApproved={isApproved}
+            onSelectStep={handleSelectStepFromPanel}
+            onOpenDraft={() => setIsDraftModalOpen(true)}
+            onApproveCase={handleApproveCase}
+          />
+        </div>
+      </main>
+
+      <DraftPreviewModal
+        scenario={scenario}
+        isOpen={isDraftModalOpen}
+        isApproved={isApproved}
+        onClose={() => setIsDraftModalOpen(false)}
+        onApprove={handleApproveCase}
+      />
+    </div>
+  );
+}
