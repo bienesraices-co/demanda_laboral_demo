@@ -1,17 +1,15 @@
-import { Mail, FileText, X } from 'lucide-react';
+import { Mail, X } from 'lucide-react';
 import type { EmailNotificationData } from '../data/cases';
 
 interface EmailNotificationToastProps {
   email: EmailNotificationData;
   visible: boolean;
-  onOpenDraft: () => void;
   onDismiss: () => void;
 }
 
 export function EmailNotificationToast({
   email,
   visible,
-  onOpenDraft,
   onDismiss,
 }: EmailNotificationToastProps) {
   if (!visible) return null;
@@ -25,7 +23,7 @@ export function EmailNotificationToast({
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-blue-900">
           <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Correo entrante · Abogado Titular</span>
+          <span>Notificación enviada · Abogado Titular</span>
         </div>
         <button
           type="button"
@@ -43,23 +41,9 @@ export function EmailNotificationToast({
       </p>
       <p className="mt-2 text-xs leading-relaxed text-slate-600">{email.previewText}</p>
 
-      <div className="mt-3 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onOpenDraft}
-          className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-blue-800 whitespace-nowrap"
-        >
-          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-          Abrir borrador
-        </button>
-        <button
-          type="button"
-          onClick={onDismiss}
-          className="rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 whitespace-nowrap"
-        >
-          Cerrar
-        </button>
-      </div>
+      <p className="mt-3 border-t border-slate-100 pt-2 text-[11px] font-medium text-emerald-700">
+        El Abogado Titular recibió la notificación de aprobación.
+      </p>
     </div>
   );
 }

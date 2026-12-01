@@ -54,12 +54,10 @@ export default function App() {
   const [isMobilePanelOpen, setIsMobilePanelOpen] = useState<boolean>(true);
 
   const rafRef = useRef<number>(0);
-  const modalDelayRef = useRef<number>(0);
   const arrivalNoticeTimeoutRef = useRef<number>(0);
 
   const resetSimulation = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
-    clearTimeout(modalDelayRef.current);
     clearTimeout(arrivalNoticeTimeoutRef.current);
     setSimulationPhase('idle');
     setActiveStepIndex(0);
@@ -139,16 +137,8 @@ export default function App() {
           } else {
             // Reached & finished at Abogado Titular
             setSimulationPhase('completed');
-            clearTimeout(modalDelayRef.current);
-            if (window.matchMedia(COMPACT_LAYOUT_QUERY).matches) {
-              setIsEmailToastVisible(false);
-              setIsDraftModalOpen(false);
-            } else {
-              setIsEmailToastVisible(true);
-              modalDelayRef.current = window.setTimeout(() => {
-                setIsDraftModalOpen(true);
-              }, 900);
-            }
+            setIsEmailToastVisible(false);
+            setIsDraftModalOpen(false);
           }
         }
       };
@@ -161,7 +151,6 @@ export default function App() {
   useEffect(() => {
     return () => {
       cancelAnimationFrame(rafRef.current);
-      clearTimeout(modalDelayRef.current);
       clearTimeout(arrivalNoticeTimeoutRef.current);
     };
   }, []);
@@ -178,7 +167,6 @@ export default function App() {
 
   const startSimulation = () => {
     cancelAnimationFrame(rafRef.current);
-    clearTimeout(modalDelayRef.current);
     clearTimeout(arrivalNoticeTimeoutRef.current);
     setIsApproved(false);
     setIsDraftModalOpen(false);
@@ -217,7 +205,7 @@ export default function App() {
 
   const handleApproveCase = () => {
     setIsApproved(true);
-    setIsEmailToastVisible(false);
+    setIsEmailToastVisible(!window.matchMedia(COMPACT_LAYOUT_QUERY).matches);
   };
 
   const activeModuleId: ModuleId | null =
@@ -353,7 +341,6 @@ export default function App() {
               <EmailNotificationToast
                 email={scenario.emailNotification}
                 visible={isEmailToastVisible}
-                onOpenDraft={() => setIsDraftModalOpen(true)}
                 onDismiss={() => setIsEmailToastVisible(false)}
               />
             </div>

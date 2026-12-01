@@ -34,6 +34,46 @@
   }
 }
 
+@keyframes cta-click-prompt {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  44% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.94);
+  }
+  56% {
+    transform: scale(1);
+  }
+}
+
+@keyframes neon-preview-glow {
+  from {
+    box-shadow: 0 0 5px rgb(34 211 238 / 65%), 0 0 12px rgb(37 99 235 / 55%);
+  }
+  to {
+    box-shadow: 0 0 10px rgb(34 211 238 / 95%), 0 0 20px rgb(37 99 235 / 80%);
+  }
+}
+
+.cta-click-prompt {
+  animation: cta-click-prompt 1.8s ease-in-out infinite;
+}
+
+.neon-preview-cta {
+  border: 1px solid rgb(103 232 249);
+  background-color: rgb(37 99 235);
+  color: white;
+  animation: neon-preview-glow 1.4s ease-in-out infinite alternate;
+}
+
+.neon-preview-cta:hover {
+  background-color: rgb(29 78 216);
+}
+
 @media (min-width: 640px) and (max-width: 1023px) and (max-height: 480px) {
   .draft-preview-card {
     max-height: 65dvh !important;
