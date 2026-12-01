@@ -136,9 +136,12 @@ export function OfficeViewport3D({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    const isCompactViewport = window.matchMedia('(max-width: 767px)').matches;
+    renderer.setPixelRatio(
+      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, isCompactViewport ? 1.5 : 2),
+    );
     renderer.setSize(viewportW, viewportH);
-    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.enabled = !isSoftwareGl && !isCompactViewport;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const canvas = renderer.domElement;
@@ -191,7 +194,7 @@ export function OfficeViewport3D({
 
     const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.38);
     keyLight.position.set(-10, 15, 11);
-    keyLight.castShadow = !isSoftwareGl;
+    keyLight.castShadow = !isSoftwareGl && !isCompactViewport;
     keyLight.shadow.mapSize.width = 2048;
     keyLight.shadow.mapSize.height = 2048;
     keyLight.shadow.camera.near = 1;
@@ -314,8 +317,17 @@ export function OfficeViewport3D({
         el.style.pointerEvents = 'none';
         return;
       }
-      const x = (_projVec.x * 0.5 + 0.5) * viewportW;
-      const y = (-_projVec.y * 0.5 + 0.5) * viewportH + yOffsetPx;
+      let x = (_projVec.x * 0.5 + 0.5) * viewportW;
+      let y = (-_projVec.y * 0.5 + 0.5) * viewportH + yOffsetPx;
+      if (viewportW < 768) {
+        const halfLabelWidth = el.offsetWidth / 2;
+        x = THREE.MathUtils.clamp(
+          x,
+          Math.min(halfLabelWidth + 8, viewportW / 2),
+          Math.max(viewportW - halfLabelWidth - 8, viewportW / 2),
+        );
+        y = THREE.MathUtils.clamp(y, el.offsetHeight + 8, viewportH * 0.42);
+      }
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
       el.style.opacity = '1';
     };
@@ -636,7 +648,7 @@ export function OfficeViewport3D({
       <div ref={mountRef} className="h-full w-full" aria-label="Oficina Jurídica 3D Interactiva" />
 
       {/* Projected 3D Station Status Labels & Short Real-Time Action Balloons */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className="phone-landscape-labels pointer-events-none absolute inset-0 overflow-hidden max-sm:hidden">
         {steps.map((step, idx) => {
           const isCurrent =
             simulationPhase !== 'idle' &&

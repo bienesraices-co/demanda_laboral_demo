@@ -42,7 +42,11 @@ export default function App() {
   const [isDraftModalOpen, setIsDraftModalOpen] = useState<boolean>(false);
   const [isEmailToastVisible, setIsEmailToastVisible] = useState<boolean>(false);
   const [isApproved, setIsApproved] = useState<boolean>(false);
-  const [isDockCollapsed, setIsDockCollapsed] = useState<boolean>(false);
+  const [isDockCollapsed, setIsDockCollapsed] = useState<boolean>(() =>
+    window.matchMedia(
+      '(max-width: 767px), (max-width: 1023px) and (max-height: 480px)',
+    ).matches,
+  );
   const [isMobilePanelOpen, setIsMobilePanelOpen] = useState<boolean>(true);
 
   const rafRef = useRef<number>(0);
@@ -142,6 +146,15 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const compactLayout = window.matchMedia(
+      '(max-width: 767px), (max-width: 1023px) and (max-height: 480px)',
+    );
+    const syncDockState = () => setIsDockCollapsed(compactLayout.matches);
+    compactLayout.addEventListener('change', syncDockState);
+    return () => compactLayout.removeEventListener('change', syncDockState);
+  }, []);
+
   const startSimulation = () => {
     cancelAnimationFrame(rafRef.current);
     clearTimeout(modalDelayRef.current);
@@ -194,11 +207,11 @@ export default function App() {
   const isRunning = simulationPhase === 'traveling' || simulationPhase === 'working';
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#EEF2F6] text-slate-900">
+    <div className="flex h-screen h-[100dvh] w-full flex-col overflow-hidden bg-[#EEF2F6] text-slate-900">
       {/* Clean 3-Zone Top Bar */}
-      <header className="flex shrink-0 items-center justify-between gap-6 border-b border-slate-200 bg-white px-5 py-3">
+      <header className="flex shrink-0 flex-col items-stretch gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-5 sm:py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <h1 className="font-display truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg whitespace-nowrap shrink-0">
+          <h1 className="font-display truncate text-sm font-semibold tracking-tight text-slate-900 sm:text-base lg:text-lg whitespace-nowrap sm:shrink-0">
             {FIRM_BRAND.name}
           </h1>
         </div>
@@ -226,11 +239,11 @@ export default function App() {
           })}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => setIsMobilePanelOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 lg:hidden whitespace-nowrap"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50 lg:hidden whitespace-nowrap sm:min-h-0 sm:px-3 sm:text-xs"
           >
             {isMobilePanelOpen ? (
               <>
@@ -248,7 +261,7 @@ export default function App() {
           <button
             type="button"
             onClick={isRunning ? resetSimulation : startSimulation}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 whitespace-nowrap shrink-0"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-blue-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 whitespace-nowrap shrink-0 sm:min-h-0 sm:px-4"
           >
             {isRunning ? (
               <>
@@ -271,10 +284,10 @@ export default function App() {
       </header>
 
       {/* Main Workspace */}
-      <main className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
+      <main className="phone-landscape-main relative flex min-h-0 flex-1 flex-col lg:flex-row">
         <section
           aria-label="Escena 3D del Bufete Digital"
-          className="relative min-h-[340px] flex-1 overflow-hidden"
+          className="phone-landscape-scene relative min-h-[120px] flex-1 overflow-hidden sm:min-h-[140px] lg:min-h-[340px]"
         >
           <OfficeViewport3D
             steps={scenario.steps}
@@ -302,7 +315,7 @@ export default function App() {
                 key={id}
                 type="button"
                 onClick={() => handleChangeCase(id)}
-                className={`rounded px-2.5 py-1 text-[11px] font-medium whitespace-nowrap ${
+                className={`min-h-10 rounded px-2.5 py-2 text-[11px] font-medium whitespace-nowrap ${
                   caseId === id ? 'bg-blue-900 text-white' : 'text-slate-600'
                 }`}
               >
@@ -324,7 +337,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsDockCollapsed((v) => !v)}
-              className="pointer-events-auto mb-1.5 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-xs hover:text-slate-900"
+              className="pointer-events-auto mb-1.5 inline-flex min-h-10 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-600 shadow-xs hover:text-slate-900"
             >
               {isDockCollapsed ? (
                 <>
@@ -340,8 +353,8 @@ export default function App() {
             </button>
 
             {!isDockCollapsed && (
-              <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-md">
-                <div className="flex flex-wrap items-center gap-1">
+              <div className="pointer-events-auto flex w-full max-w-full flex-col items-stretch justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 py-2 shadow-md sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-2 sm:px-3">
+                <div className="flex w-full min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain pb-1 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
                   {CAMERA_BUTTONS.map((btn) => {
                     const isCamActive = cameraPreset === btn.id;
                     return (
@@ -356,7 +369,7 @@ export default function App() {
                             if (idx !== -1 && !isRunning) setActiveStepIndex(idx);
                           }
                         }}
-                        className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                        className={`min-h-10 shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap sm:min-h-0 sm:px-2.5 ${
                           isCamActive
                             ? 'bg-blue-900 text-white'
                             : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -370,12 +383,12 @@ export default function App() {
 
                 <div className="hidden h-5 w-px bg-slate-200 sm:block" aria-hidden="true" />
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
                   <button
                     type="button"
                     onClick={() => setFollowDossierCamera((v) => !v)}
                     aria-pressed={followDossierCamera}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                    className={`inline-flex min-h-10 items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap sm:min-h-0 ${
                       followDossierCamera
                         ? 'border-blue-800 bg-blue-50 text-blue-900'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -388,7 +401,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setSpeedMultiplier((s) => (s === 1 ? 1.5 : 1))}
-                    className="tabular-nums rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap"
+                    className="tabular-nums min-h-10 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap sm:min-h-0"
                   >
                     Velocidad {speedMultiplier}x
                   </button>
@@ -399,9 +412,9 @@ export default function App() {
         </section>
 
         <div
-          className={`${
+          className={`phone-landscape-panel ${
             isMobilePanelOpen ? 'flex' : 'hidden'
-          } h-[46vh] w-full shrink-0 lg:flex lg:h-full lg:w-[400px] xl:w-[430px]`}
+          } h-[52dvh] w-full shrink-0 lg:flex lg:h-full lg:w-[400px] xl:w-[430px]`}
         >
           <WorkflowSidePanel
             scenario={scenario}

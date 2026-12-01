@@ -33,3 +33,69 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 480px) {
+  .phone-landscape-main {
+    flex-direction: row;
+  }
+
+  .phone-landscape-scene {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .phone-landscape-panel {
+    width: 48%;
+    height: 100%;
+    min-width: 0;
+    flex: 0 0 48%;
+  }
+
+  .phone-landscape-panel > aside {
+    overflow: hidden;
+  }
+
+  .phone-landscape-panel > aside > div:first-child {
+    padding: 8px 12px;
+  }
+
+  .phone-landscape-panel .mobile-compact-hide,
+  .phone-landscape-panel .mobile-intake-matter,
+  .phone-landscape-panel .mobile-intake-handoff,
+  .phone-landscape-scene .phone-landscape-labels,
+  .phone-landscape-panel > aside > div:last-child {
+    display: none !important;
+  }
+
+  .phone-landscape-panel > aside > div:nth-child(2) {
+    min-height: 0;
+    flex: 1 1 0%;
+    overflow: hidden;
+    padding: 8px 12px;
+  }
+
+  .phone-landscape-panel .mobile-intake-preview {
+    margin-bottom: 8px;
+    padding: 6px;
+  }
+
+  .phone-landscape-panel .mobile-intake-card {
+    padding: 6px;
+  }
+
+  .phone-landscape-panel .mobile-intake-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 8px;
+  }
+
+  .phone-landscape-panel .mobile-action-summary {
+    padding-bottom: 8px;
+  }
+
+  .phone-landscape-panel .mobile-action-copy {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
