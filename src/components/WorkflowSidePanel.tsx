@@ -221,7 +221,9 @@ export function WorkflowSidePanel({
           <div className="flex items-center justify-between gap-2 max-sm:hidden">
             <h4 className="text-xs font-semibold text-slate-500">Entregado al siguiente puesto</h4>
           </div>
-          <p className="mt-0.5 text-sm font-semibold text-blue-900">{currentStep.handoffTitle}</p>
+          <p className="mt-0.5 text-[10px] font-medium leading-snug text-slate-500 sm:text-sm sm:font-semibold sm:text-blue-900">
+            {currentStep.handoffTitle}
+          </p>
 
           <dl className="mt-2.5 divide-y divide-slate-100 border-t border-b border-slate-200 max-sm:hidden">
             {currentStep.deliverables.map((item) => (
